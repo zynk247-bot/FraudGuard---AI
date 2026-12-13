@@ -1,0 +1,63 @@
+# Python virtual environment
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Sensitive configuration
+.env
+.env.*
+.streamlit/secrets.toml
+*.key
+*.pem
+
+# Datasets and reports
+data/
+*.csv
+*.xlsx
+*.jsonl
+*.parquet
+*.db
+*.sqlite
+*.sqlite3
+
+# Trained models
+*.pkl
+*.joblib
+*.pt
+*.pth
+*.h5
+
+# Allow FraudGuard AI V6 model
+!core/scam_model_v6.pkl
+
+# Backup
+baseline_v1/
+*.bak
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# Archives
+*.zip
+*.rar
+*.7z
+
+# Video recordings
+*.mp4
+*.mkv
+*.avi
+
+# IDE settings
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
