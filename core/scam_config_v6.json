@@ -1,0 +1,15 @@
+{
+    "model_version": "V6",
+    "algorithm": "Logistic Regression",
+    "threshold": 0.5,
+    "dataset": "synthetic_v6",
+    "total_samples": 434,
+    "training_samples": 344,
+    "validation_samples": 90,
+    "validation_accuracy": 1.0,
+    "validation_precision": 1.0,
+    "validation_recall": 1.0,
+    "validation_f1": 1.0,
+    "independent_test_completed": false,
+    "experimental": true
+}
