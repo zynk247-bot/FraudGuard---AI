@@ -1,3 +1,4 @@
+
 import json
 import joblib
 
@@ -7,6 +8,7 @@ from functools import lru_cache
 from core.context_analyzer import analyze_context
 from core.url_analyzer import analyze_message_urls
 from core.risk_rules import evaluate_risk_rules
+from core.privacy import mask_sensitive_data
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -89,27 +91,38 @@ def analyze_hybrid_risk(message):
 
     message = message.strip()
 
+    # Phan tich URL cuc bo truoc khi che du lieu
+    url_result = analyze_message_urls(message)
+
+    # Bao ve du lieu truoc khi dua vao mo hinh
+    safe_message = mask_sensitive_data(message)
+
     model, config = load_model()
 
     positive_index = list(model.classes_).index(1)
 
     probability = float(
-        model.predict_proba([message])[0][positive_index]
+        model.predict_proba(
+            [safe_message]
+        )[0][positive_index]
     )
 
     threshold = config.get("threshold", 0.5)
 
     ml_score = probability * 100
 
-    context_result = analyze_context(message)
-    url_result = analyze_message_urls(message)
-    rule_result = evaluate_risk_rules(message)
+    # Phan tich noi dung da xu ly
+    context_result = analyze_context(safe_message)
+
+    # Tai su dung ket qua URL ban dau
+    rule_result = evaluate_risk_rules(
+        safe_message,
+        url_details=url_result
+    )
 
     context_score = float(
         context_result["context_score"]
     )
-
-    # Sua loi URL Analyzer tra ve list
 
     valid_url_scores = [
         float(item["risk_score"])
@@ -131,6 +144,7 @@ def analyze_hybrid_risk(message):
         rule_result["rule_score"]
     )
 
+    # Tinh diem tong hop tai mot noi duy nhat
     hybrid_score = (
         ml_score * WEIGHTS["ml"]
         + url_score * WEIGHTS["url"]
@@ -139,7 +153,8 @@ def analyze_hybrid_risk(message):
     )
 
     hybrid_score = round(
-        max(0, min(100, hybrid_score)), 2
+        max(0, min(100, hybrid_score)),
+        2
     )
 
     level = get_risk_level(hybrid_score)
@@ -147,14 +162,26 @@ def analyze_hybrid_risk(message):
     recommendations = get_recommendation(level)
 
     if invalid_url_count > 0:
+
         recommendations.append(
             "Có đường dẫn không thể đánh giá. "
             "Không nên truy cập khi chưa xác minh."
         )
 
+    # Khong tra ve ten mien goc trong ket qua
+    safe_url_details = [
+        {
+            "risk_score": item["risk_score"],
+            "risk_level": item["risk_level"],
+            "reasons": item["reasons"]
+        }
+        for item in url_result
+    ]
+
     return {
         "status": "success",
         "engine_version": "V6",
+
         "hybrid_score": hybrid_score,
         "risk_level": level,
 
@@ -165,6 +192,8 @@ def analyze_hybrid_risk(message):
             "rules": round(rule_score, 2)
         },
 
+        "weights": WEIGHTS.copy(),
+
         "ml_prediction": int(
             probability >= threshold
         ),
@@ -172,11 +201,17 @@ def analyze_hybrid_risk(message):
         "ml_threshold": threshold,
 
         "context_details": context_result,
-        "url_details": url_result,
+        "url_details": safe_url_details,
         "rule_details": rule_result,
 
         "url_count": len(url_result),
         "invalid_url_count": invalid_url_count,
+
+        "safe_message": safe_message,
+
+        "privacy_processed": (
+            safe_message != message
+        ),
 
         "recommendations": recommendations,
 
@@ -194,7 +229,8 @@ if __name__ == "__main__":
         "Thông báo trúng thưởng giả mạo.",
         "Ngân hàng cảnh báo tin nhắn giả mạo.",
         "Đường dẫn minh họa: https://example.com",
-        ""
+        "",
+        "Email thử nghiệm: demo@example.com"
     ]
 
     print("===== HYBRID RISK ENGINE V6 =====")
@@ -204,14 +240,43 @@ if __name__ == "__main__":
         result = analyze_hybrid_risk(message)
 
         print(f"\nTest {i}:")
-        print("Message:", message)
         print("Status:", result["status"])
 
         if result["status"] == "success":
 
-            print("Risk score:", result["hybrid_score"])
-            print("Risk level:", result["risk_level"])
-            print("Components:", result["component_scores"])
-            print("URL count:", result["url_count"])
+            print(
+                "Safe message:",
+                result["safe_message"]
+            )
+
+            print(
+                "Risk score:",
+                result["hybrid_score"]
+            )
+
+            print(
+                "Risk level:",
+                result["risk_level"]
+            )
+
+            print(
+                "Components:",
+                result["component_scores"]
+            )
+
+            print(
+                "URL count:",
+                result["url_count"]
+            )
+
+            print(
+                "Rule count:",
+                result["rule_details"]["rule_count"]
+            )
+
+            print(
+                "Privacy processed:",
+                result["privacy_processed"]
+            )
 
     print("\nHOAN THANH!")
