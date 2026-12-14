@@ -269,3 +269,37 @@ AI Automation Innovation Challenge 2026
 Banking University of Ho Chi Minh City
 
 **Detect Early – Protect Smarter – Build Trust**
+
+## Cập nhật ngày 14/12/2026
+
+### Hệ thống mẫu minh họa mở rộng
+
+FraudGuard AI V6 bổ sung 70 mẫu minh họa,
+được chia thành 7 danh mục:
+
+- Tin nhắn đời thường: 10 mẫu.
+- Giao dịch thông thường: 10 mẫu.
+- Khuyến cáo bảo mật: 10 mẫu.
+- Tình huống rủi ro: 10 mẫu.
+- Cảnh báo giả mạo: 10 mẫu.
+- Privacy Engine: 10 mẫu.
+- Kiểm tra URL: 10 mẫu.
+
+### Chức năng mới
+
+- Đổi mẫu ngẫu nhiên trong từng danh mục.
+- Không lặp lại ngay mẫu đang hiển thị.
+- Hỗ trợ nhập nội dung thủ công.
+- Phân tích và giải thích điểm rủi ro.
+
+### Phạm vi cập nhật
+
+- Giữ nguyên mô hình Machine Learning V6.
+- Giữ nguyên Hybrid Risk Engine.
+- Không thay đổi dữ liệu huấn luyện.
+- Đã kiểm thử chức năng trên 7 danh mục.
+
+70 mẫu trên chỉ phục vụ minh họa sản phẩm,
+không phải bộ dữ liệu kiểm thử độc lập.
+Kết quả kiểm thử chức năng không đồng nghĩa
+với độ chính xác phân loại 100%.
