@@ -151,16 +151,16 @@ SAMPLES = {
     ],
 
     "Tình huống rủi ro": [
-        "Tình huống yêu cầu tiết lộ mã xác thực.",
-        "Tình huống giả lập mạo danh tổ chức tài chính.",
-        "Tình huống có dấu hiệu lừa đảo đầu tư.",
-        "Tình huống yêu cầu cung cấp thông tin bảo mật.",
-        "Tình huống có dấu hiệu phần thưởng giả mạo.",
-        "Tình huống tuyển dụng có dấu hiệu lừa đảo.",
-        "Tình huống nghi ngờ chiếm đoạt tài khoản.",
-        "Tình huống có yêu cầu tài chính bất thường.",
-        "Tình huống nghi ngờ thu thập dữ liệu cá nhân.",
-        "Kiểm thử từ khóa: khẩn cấp, đặt cọc."
+        'Kiểm thử nội bộ: khẩn cấp, đặt cọc. URL thử nghiệm: http://192.0.2.1',
+        'Tình huống yêu cầu tiết lộ mã xác thực.',
+        'Kiểm thử ngữ cảnh: khẩn cấp.',
+        'Kiểm thử ngữ cảnh: đặt cọc.',
+        'Kiểm thử nội bộ: khẩn cấp, đặt cọc.',
+        'Tình huống giả lập mạo danh tổ chức tài chính.',
+        'Tình huống có dấu hiệu lừa đảo đầu tư.',
+        'Tình huống tuyển dụng có dấu hiệu lừa đảo.',
+        'Tình huống nghi ngờ chiếm đoạt tài khoản.',
+        'Tình huống nghi ngờ thu thập dữ liệu cá nhân.',
     ],
 
     "Cảnh báo giả mạo": [
@@ -182,16 +182,16 @@ SAMPLES = {
     ],
 
     "Kiểm tra URL": [
-        "Đường dẫn minh họa: https://example.com",
-        "Đường dẫn minh họa: https://example.org",
-        "Đường dẫn minh họa: https://example.net",
-        "Đường dẫn minh họa: https://example.com/test",
-        "Đường dẫn minh họa: https://example.com/demo",
-        "Đường dẫn minh họa: https://example.org/info",
-        "Đường dẫn minh họa: https://example.org/help",
-        "Đường dẫn minh họa: https://example.net/sample",
-        "Đường dẫn minh họa: https://example.net/about",
-        "Đường dẫn kiểm thử cục bộ: http://example.com"
+        'URL thử nghiệm: http://192.0.2.1',
+        'URL thử nghiệm: http://192.0.2.2',
+        'URL thử nghiệm: http://198.51.100.1',
+        'URL thử nghiệm: http://203.0.113.1',
+        'URL thử nghiệm: http://example.com',
+        'URL thử nghiệm: http://example.org',
+        'URL thử nghiệm: https://example.com',
+        'URL thử nghiệm: https://example.org',
+        'URL thử nghiệm: https://example.net',
+        'URL thử nghiệm: https://192.0.2.1',
     ]
 }
 
