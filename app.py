@@ -4,8 +4,6 @@ import pandas as pd
 import altair as alt
 
 from core.hybrid_risk_engine import analyze_hybrid_risk
-from core.privacy import mask_sensitive_data
-from core.url_analyzer import analyze_message_urls
 
 st.set_page_config(
     page_title="FraudGuard AI",
@@ -162,7 +160,7 @@ SAMPLES = {
         "Tình huống nghi ngờ chiếm đoạt tài khoản.",
         "Tình huống có yêu cầu tài chính bất thường.",
         "Tình huống nghi ngờ thu thập dữ liệu cá nhân.",
-        "Tình huống xuất hiện đường dẫn đáng ngờ."
+        "Kiểm thử từ khóa: khẩn cấp, đặt cọc."
     ],
 
     "Cảnh báo giả mạo": [
@@ -193,7 +191,7 @@ SAMPLES = {
         "Đường dẫn minh họa: https://example.org/help",
         "Đường dẫn minh họa: https://example.net/sample",
         "Đường dẫn minh họa: https://example.net/about",
-        "Đường dẫn minh họa: https://example.com/contact"
+        "Đường dẫn kiểm thử cục bộ: http://example.com"
     ]
 }
 
@@ -351,7 +349,7 @@ if page == "🏠 Tổng quan":
         "       ↓\n"
         "Privacy Engine\n"
         "       ↓\n"
-        "AI + Context + Risk Rules\n"
+        "AI + Context + Risk Rules (kết quả URL gốc)\n"
         "       ↓\n"
         "Hybrid Risk Engine\n"
         "       ↓\n"
@@ -423,17 +421,7 @@ elif page == "🔍 Scam Detector":
                     "FraudGuard AI đang phân tích..."
                 ):
 
-                    url_details = analyze_message_urls(
-                        message
-                    )
-
-                    safe_message = mask_sensitive_data(
-                        message
-                    )
-
-                    result = analyze_hybrid_risk(
-                        safe_message
-                    )
+                    result = analyze_hybrid_risk(message)
 
                 if result["status"] != "success":
 
@@ -443,48 +431,17 @@ elif page == "🔍 Scam Detector":
 
                 else:
 
-                    url_scores = [
-                        item["risk_score"]
-                        for item in url_details
-                        if item["risk_score"] is not None
-                    ]
-
-                    url_score = max(
-                        url_scores,
-                        default=0
-                    )
-
-                    components = result[
-                        "component_scores"
-                    ]
-
-                    components["url"] = url_score
-
-                    score = round(
-                        components["ml"] * 0.70
-                        + components["url"] * 0.15
-                        + components["context"] * 0.10
-                        + components["rules"] * 0.05,
-                        2
-                    )
-
-                    score = max(0, min(100, score))
-
-                    if score >= 80:
-                        level = "Rất cao"
-                        color = "#EF4444"
-
-                    elif score >= 60:
-                        level = "Cao"
-                        color = "#F97316"
-
-                    elif score >= 40:
-                        level = "Trung bình"
-                        color = "#EAB308"
-
-                    else:
-                        level = "Thấp"
-                        color = "#22C55E"
+                    url_details = result["url_details"]
+                    safe_message = result["safe_message"]
+                    components = result["component_scores"]
+                    score = result["hybrid_score"]
+                    level = result["risk_level"]
+                    color = {
+                        "Rất cao": "#EF4444",
+                        "Cao": "#F97316",
+                        "Trung bình": "#EAB308",
+                        "Thấp": "#22C55E"
+                    }[level]
 
                     # =========================
                     # PRIVACY ENGINE
@@ -494,7 +451,7 @@ elif page == "🔍 Scam Detector":
 
                     st.subheader("🔐 Bảo vệ dữ liệu")
 
-                    if safe_message != message.strip():
+                    if result["privacy_processed"]:
 
                         st.success(
                             "Nội dung đã được xử lý "
@@ -629,12 +586,7 @@ elif page == "🔍 Scam Detector":
                         "Giải thích kết quả"
                     )
 
-                    weights = {
-                        "ml": 0.70,
-                        "url": 0.15,
-                        "context": 0.10,
-                        "rules": 0.05
-                    }
+                    weights = result["weights"]
 
                     names = {
                         "ml": "AI Model",
