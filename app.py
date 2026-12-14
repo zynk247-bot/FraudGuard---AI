@@ -1,3 +1,4 @@
+import random
 import streamlit as st
 import pandas as pd
 import altair as alt
@@ -6,13 +7,11 @@ from core.hybrid_risk_engine import analyze_hybrid_risk
 from core.privacy import mask_sensitive_data
 from core.url_analyzer import analyze_message_urls
 
-
 st.set_page_config(
     page_title="FraudGuard AI",
     page_icon="🛡️",
     layout="wide"
 )
-
 
 # =========================
 # GIAO DIEN
@@ -20,30 +19,26 @@ st.set_page_config(
 
 st.markdown("""
 <style>
-
 .stApp {
     background-color: #081426;
 }
-
 [data-testid="stSidebar"] {
     background-color: #0D1D33;
 }
-
 h1, h2, h3 {
     color: #00D4FF !important;
+    font-weight: 750 !important;
 }
-
 [data-testid="stMetric"] {
     background-color: #10243B;
     border: 1px solid #244762;
     padding: 20px;
     border-radius: 14px;
 }
-
 [data-testid="stMetricValue"] {
-    color: #00D4FF;
+    color: #00D4FF !important;
+    font-weight: 700;
 }
-
 .stButton > button {
     background-color: #00D4FF;
     color: #081426;
@@ -53,31 +48,188 @@ h1, h2, h3 {
     min-height: 48px;
     width: 100%;
 }
-
 .hero {
-    background: linear-gradient(
-        120deg, #10243B, #123E55
-    );
+    background: linear-gradient(120deg, #10243B, #123E55);
     padding: 35px;
     border: 1px solid #24546B;
     border-radius: 18px;
     margin-bottom: 25px;
 }
-
 .hero-title {
     color: #00D4FF;
     font-size: 42px;
     font-weight: 800;
 }
-
 .hero-subtitle {
     color: #CBD5E1;
     font-size: 17px;
 }
-
+.stMarkdown p,
+.stMarkdown li {
+    color: #F8FAFC !important;
+    font-size: 16px;
+    line-height: 1.7;
+}
+[data-testid="stSidebar"] p,
+[data-testid="stSidebar"] label,
+[data-testid="stSidebar"] span {
+    color: #F1F5F9 !important;
+}
+[data-testid="stCaptionContainer"] p {
+    color: #CBD5E1 !important;
+    font-size: 14px !important;
+}
+[data-testid="stAlert"] {
+    background-color: #10243B !important;
+    border: 1px solid #244762;
+    border-radius: 12px;
+}
+[data-testid="stAlert"] p {
+    color: #F8FAFC !important;
+}
+[data-testid="stAlert"] strong {
+    color: #00D4FF !important;
+    font-size: 18px;
+}
+[data-testid="stMetricLabel"] p {
+    color: #F8FAFC !important;
+    font-weight: 600;
+}
+[data-testid="stWidgetLabel"] p {
+    color: #F8FAFC !important;
+    font-weight: 600;
+}
+textarea {
+    color: #FFFFFF !important;
+    font-size: 16px !important;
+}
 </style>
 """, unsafe_allow_html=True)
 
+# =========================
+# 70 MAU TIN NHAN GIA LAP
+# =========================
+
+SAMPLES = {
+    "Tự nhập nội dung": [""],
+
+    "Tin nhắn đời thường": [
+        "Hôm nay bạn có đi học không?",
+        "Mai nhóm mình họp nhé.",
+        "Mình đang ở thư viện.",
+        "Bạn nhớ mang sách nhé.",
+        "Chiều nay mình học Python.",
+        "Hẹn gặp bạn ở lớp.",
+        "Bài tập đã hoàn thành rồi.",
+        "Mình gửi tài liệu học tập nhé.",
+        "Cuối tuần mình đi siêu thị.",
+        "Bạn đã ăn sáng chưa?"
+    ],
+
+    "Giao dịch thông thường": [
+        "Mình đã nhận được tiền ăn rồi.",
+        "Mình đã thanh toán tiền điện.",
+        "Hóa đơn tháng này đã được thanh toán.",
+        "Mình đã nhận lại tiền mua sách.",
+        "Tiền mua đồ dùng đã được thanh toán.",
+        "Mình đã hoàn thành thanh toán học phí.",
+        "Cửa hàng đã xác nhận thanh toán.",
+        "Mình đã nhận được tiền hoàn trả.",
+        "Chi phí buổi họp nhóm đã được chia đều.",
+        "Mình đã thanh toán tiền nước tháng này."
+    ],
+
+    "Khuyến cáo bảo mật": [
+        "Không chia sẻ mã OTP với người khác.",
+        "Hãy bảo vệ thông tin tài khoản cá nhân.",
+        "Không cung cấp mật khẩu cho người lạ.",
+        "Nên bật xác thực hai lớp.",
+        "Kiểm tra nguồn gốc của tin nhắn.",
+        "Không mở đường dẫn chưa được xác minh.",
+        "Hãy sử dụng mật khẩu riêng cho mỗi tài khoản.",
+        "Nên kiểm tra lịch sử giao dịch thường xuyên.",
+        "Bảo vệ thông tin cá nhân khi sử dụng Internet.",
+        "Xác minh thông tin qua các kênh chính thức."
+    ],
+
+    "Tình huống rủi ro": [
+        "Tình huống yêu cầu tiết lộ mã xác thực.",
+        "Tình huống giả lập mạo danh tổ chức tài chính.",
+        "Tình huống có dấu hiệu lừa đảo đầu tư.",
+        "Tình huống yêu cầu cung cấp thông tin bảo mật.",
+        "Tình huống có dấu hiệu phần thưởng giả mạo.",
+        "Tình huống tuyển dụng có dấu hiệu lừa đảo.",
+        "Tình huống nghi ngờ chiếm đoạt tài khoản.",
+        "Tình huống có yêu cầu tài chính bất thường.",
+        "Tình huống nghi ngờ thu thập dữ liệu cá nhân.",
+        "Tình huống xuất hiện đường dẫn đáng ngờ."
+    ],
+
+    "Cảnh báo giả mạo": [
+        "Ngân hàng cảnh báo tin nhắn giả mạo.",
+        "Cảnh báo thủ đoạn mạo danh nhân viên ngân hàng.",
+        "Cảnh báo nguy cơ lừa đảo qua mạng xã hội.",
+        "Cảnh báo về các chương trình nhận thưởng giả.",
+        "Cảnh báo thủ đoạn lừa đảo tuyển dụng.",
+        "Cảnh báo các hình thức đầu tư không minh bạch.",
+        "Cảnh báo nguy cơ đánh cắp thông tin cá nhân.",
+        "Cảnh báo website giả mạo tổ chức tài chính.",
+        "Cảnh báo các cuộc gọi có dấu hiệu lừa đảo.",
+        "Cảnh báo hành vi mạo danh cơ quan chức năng."
+    ],
+
+    "Kiểm tra Privacy Engine": [
+        f"Email thử nghiệm: demo{i}@example.com"
+        for i in range(1, 11)
+    ],
+
+    "Kiểm tra URL": [
+        "Đường dẫn minh họa: https://example.com",
+        "Đường dẫn minh họa: https://example.org",
+        "Đường dẫn minh họa: https://example.net",
+        "Đường dẫn minh họa: https://example.com/test",
+        "Đường dẫn minh họa: https://example.com/demo",
+        "Đường dẫn minh họa: https://example.org/info",
+        "Đường dẫn minh họa: https://example.org/help",
+        "Đường dẫn minh họa: https://example.net/sample",
+        "Đường dẫn minh họa: https://example.net/about",
+        "Đường dẫn minh họa: https://example.com/contact"
+    ]
+}
+
+# =========================
+# QUAN LY MAU NGAU NHIEN
+# =========================
+
+def change_category():
+    category = st.session_state.sample_category
+    st.session_state.message_input = SAMPLES[category][0]
+
+
+def random_sample():
+    category = st.session_state.sample_category
+
+    current_message = st.session_state.get(
+        "message_input", ""
+    )
+
+    available = [
+        sample
+        for sample in SAMPLES[category]
+        if sample != current_message
+    ]
+
+    if available:
+        st.session_state.message_input = random.choice(
+            available
+        )
+
+
+if "sample_category" not in st.session_state:
+    st.session_state.sample_category = "Tự nhập nội dung"
+
+if "message_input" not in st.session_state:
+    st.session_state.message_input = ""
 
 # =========================
 # SIDEBAR
@@ -103,6 +255,7 @@ with st.sidebar:
 
     st.caption("Hybrid Risk Engine V6")
     st.caption("Privacy Engine tích hợp")
+    st.caption("70 mẫu minh họa")
     st.caption("AIC 2026 | Prototype")
 
     st.divider()
@@ -110,7 +263,6 @@ with st.sidebar:
     st.caption(
         "Detect Early – Protect Smarter – Build Trust"
     )
-
 
 # =========================
 # TRANG TONG QUAN
@@ -183,6 +335,13 @@ if page == "🏠 Tổng quan":
         "trước khi phân tích nội dung bằng AI."
     )
 
+    st.subheader("🎲 Thư viện tình huống minh họa")
+
+    st.info(
+        "70 mẫu giả lập thuộc 7 danh mục. "
+        "Hỗ trợ đổi mẫu ngẫu nhiên và tự nhập nội dung."
+    )
+
     st.subheader("Quy trình hoạt động")
 
     st.code(
@@ -206,7 +365,6 @@ if page == "🏠 Tổng quan":
         "các kênh chính thức."
     )
 
-
 # =========================
 # SCAM DETECTOR
 # =========================
@@ -225,35 +383,30 @@ elif page == "🔍 Scam Detector":
         "Không nhập thông tin cá nhân thật."
     )
 
-    samples = {
-        "Tự nhập nội dung": "",
-        "Tin nhắn đời thường":
-            "Hôm nay bạn có đi học không?",
-        "Giao dịch thông thường":
-            "Mình đã nhận được tiền ăn rồi.",
-        "Khuyến cáo bảo mật":
-            "Không chia sẻ mã OTP với người khác.",
-        "Tình huống rủi ro":
-            "Tình huống yêu cầu tiết lộ mã xác thực.",
-        "Cảnh báo giả mạo":
-            "Ngân hàng cảnh báo tin nhắn giả mạo.",
-        "Kiểm tra Privacy Engine":
-            "Email thử nghiệm: demo@example.com",
-        "Kiểm tra URL":
-            "Đường dẫn minh họa: https://example.com"
-    }
-
     selected = st.selectbox(
         "Chọn tình huống minh họa",
-        list(samples.keys())
+        list(SAMPLES.keys()),
+        key="sample_category",
+        on_change=change_category
     )
+
+    if selected != "Tự nhập nội dung":
+
+        st.caption(
+            f"Danh mục có {len(SAMPLES[selected])} "
+            "mẫu minh họa."
+        )
+
+        st.button(
+            "🎲 ĐỔI MẪU NGẪU NHIÊN",
+            on_click=random_sample
+        )
 
     message = st.text_area(
         "Nội dung tin nhắn",
-        value=samples[selected],
         height=160,
         max_chars=3000,
-        key=f"message_{selected}"
+        key="message_input"
     )
 
     if st.button("🔍 PHÂN TÍCH RỦI RO"):
@@ -270,17 +423,14 @@ elif page == "🔍 Scam Detector":
                     "FraudGuard AI đang phân tích..."
                 ):
 
-                    # Phan tich URL cuc bo
                     url_details = analyze_message_urls(
                         message
                     )
 
-                    # Che du lieu nhay cam
                     safe_message = mask_sensitive_data(
                         message
                     )
 
-                    # AI chi nhan noi dung da che
                     result = analyze_hybrid_risk(
                         safe_message
                     )
@@ -293,7 +443,6 @@ elif page == "🔍 Scam Detector":
 
                 else:
 
-                    # Khoi phuc diem URL da phan tich
                     url_scores = [
                         item["risk_score"]
                         for item in url_details
@@ -337,9 +486,12 @@ elif page == "🔍 Scam Detector":
                         level = "Thấp"
                         color = "#22C55E"
 
+                    # =========================
                     # PRIVACY ENGINE
+                    # =========================
 
                     st.divider()
+
                     st.subheader("🔐 Bảo vệ dữ liệu")
 
                     if safe_message != message.strip():
@@ -367,7 +519,9 @@ elif page == "🔍 Scam Detector":
                         "không bảo đảm ẩn danh hoàn toàn."
                     )
 
+                    # =========================
                     # KET QUA
+                    # =========================
 
                     st.subheader("Kết quả phân tích")
 
@@ -413,7 +567,9 @@ elif page == "🔍 Scam Detector":
                     </div>
                     """, unsafe_allow_html=True)
 
+                    # =========================
                     # BIEU DO
+                    # =========================
 
                     st.subheader(
                         "Phân tích các thành phần"
@@ -426,7 +582,6 @@ elif page == "🔍 Scam Detector":
                             "Context Analyzer",
                             "Risk Rules"
                         ],
-
                         "Điểm": [
                             components["ml"],
                             components["url"],
@@ -448,13 +603,11 @@ elif page == "🔍 Scam Detector":
                             ),
                             title="Điểm thành phần"
                         ),
-
                         y=alt.Y(
                             "Thành phần:N",
                             sort=None,
                             title=None
                         ),
-
                         tooltip=[
                             "Thành phần",
                             "Điểm"
@@ -468,7 +621,9 @@ elif page == "🔍 Scam Detector":
                         use_container_width=True
                     )
 
+                    # =========================
                     # GIAI THICH
+                    # =========================
 
                     st.subheader(
                         "Giải thích kết quả"
@@ -514,7 +669,9 @@ elif page == "🔍 Scam Detector":
                         "từ điểm thành phần và trọng số."
                     )
 
+                    # =========================
                     # URL DETAILS
+                    # =========================
 
                     if url_details:
 
@@ -548,7 +705,9 @@ elif page == "🔍 Scam Detector":
                                         "•", reason
                                     )
 
+                    # =========================
                     # KHUYEN NGHI
+                    # =========================
 
                     st.subheader(
                         "Khuyến nghị an toàn"
@@ -614,7 +773,6 @@ elif page == "🔍 Scam Detector":
                     f"Loại lỗi: {type(error).__name__}"
                 )
 
-
 # =========================
 # THONG TIN MO HINH
 # =========================
@@ -671,6 +829,29 @@ else:
         "độ chính xác trên tin nhắn thực tế."
     )
 
+    st.subheader("Thư viện minh họa")
+
+    sample_data = pd.DataFrame([
+        {
+            "Danh mục": category,
+            "Số mẫu": len(samples)
+        }
+        for category, samples in SAMPLES.items()
+        if category != "Tự nhập nội dung"
+    ])
+
+    st.dataframe(
+        sample_data,
+        hide_index=True,
+        use_container_width=True
+    )
+
+    st.caption(
+        "70 mẫu minh họa phục vụ trình diễn, "
+        "không phải bộ kiểm thử độc lập "
+        "và không được bổ sung vào dữ liệu huấn luyện."
+    )
+
     st.subheader("Giới hạn hiện tại")
 
     st.write(
@@ -691,6 +872,9 @@ else:
         "nội dung thực tế của website."
     )
 
+# =========================
+# FOOTER
+# =========================
 
 st.divider()
 
@@ -698,75 +882,3 @@ st.caption(
     "© 2026 FraudGuard AI | BEYOND THE CODE | "
     "AIC 2026 Research Prototype"
 )
-st.markdown("""
-<style>
-
-/* Chu noi dung chinh */
-.stMarkdown p,
-.stMarkdown li {
-    color: #F8FAFC !important;
-    font-size: 16px;
-    line-height: 1.7;
-}
-
-/* Tieu de */
-h1, h2, h3 {
-    color: #00D4FF !important;
-    font-weight: 750 !important;
-}
-
-/* Chu trong sidebar */
-[data-testid="stSidebar"] p,
-[data-testid="stSidebar"] label,
-[data-testid="stSidebar"] span {
-    color: #F1F5F9 !important;
-}
-
-/* Chu phu */
-[data-testid="stCaptionContainer"] p {
-    color: #CBD5E1 !important;
-    font-size: 14px !important;
-}
-
-/* Cac hop thong tin */
-[data-testid="stAlert"] {
-    background-color: #10243B !important;
-    border: 1px solid #244762;
-    border-radius: 12px;
-}
-
-[data-testid="stAlert"] p {
-    color: #F8FAFC !important;
-}
-
-[data-testid="stAlert"] strong {
-    color: #00D4FF !important;
-    font-size: 18px;
-}
-
-/* Tieu de o thong ke */
-[data-testid="stMetricLabel"] p {
-    color: #F8FAFC !important;
-    font-weight: 600;
-}
-
-/* So lieu */
-[data-testid="stMetricValue"] {
-    color: #00D4FF !important;
-    font-weight: 700;
-}
-
-/* Nhan o nhap lieu */
-[data-testid="stWidgetLabel"] p {
-    color: #F8FAFC !important;
-    font-weight: 600;
-}
-
-/* Noi dung o nhap */
-textarea {
-    color: #FFFFFF !important;
-    font-size: 16px !important;
-}
-
-</style>
-""", unsafe_allow_html=True)
